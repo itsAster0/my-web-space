@@ -109,8 +109,7 @@
 				with your register number and we will delete it within 30 days.
 			</p>
 			<p class="muted">
-				Short server logs that carry your register number are kept for a limited time to fix
-				problems, then deleted.
+				Short server logs that carry your register number are kept for 30 days to fix problems, then deleted.
 			</p>
 		</section>
 
