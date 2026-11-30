@@ -62,8 +62,8 @@
 	<article>
 		<p class="intro">
 			Vitap Mate is an unofficial app for VIT-AP's VTOP portal. VIT-AP University did not make it and
-			has no part in it. The app keeps your VTOP pages on your phone. Our server keeps only what it
-			needs to prove who you are and to run the features you turn on.
+			has no part in it. The app keeps your VTOP pages on your phone. By default our server
+			stores nothing about you. It stores data only after you turn on a feature that needs it.
 		</p>
 
 		<section id="phone">
@@ -97,8 +97,13 @@
 					</dd>
 				</div>
 				<div>
-					<dt>To our server</dt>
+					<dt>To our server, only if you agree</dt>
 					<dd>
+						<p>
+							By default the app sends nothing to our server. Some features need it: connected apps,
+							email forwarding, notifications from our server, and the relay. The first time you use one,
+							the app asks to share your register number. Only after you say yes does our server store:
+						</p>
 						<ul>
 							<li>Your register number, proved once from your own VTOP sign-in.</li>
 							<li>A random ID, a public key and a name for each phone you link, and a notification token from Google.</li>
@@ -148,8 +153,9 @@
 				college email with your register number. We will delete your account within 30 days.
 			</p>
 			<p class="small">
-				Our server keeps logs that carry your register number for 30 days to fix problems, then
-				deletes them.
+				If you use a feature that needs our server, it keeps logs that carry your register number
+				for 30 days to fix problems, then deletes them. If you never turn one on, our server has no
+				register number to log.
 			</p>
 		</section>
 
