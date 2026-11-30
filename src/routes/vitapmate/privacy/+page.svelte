@@ -9,7 +9,6 @@
 		{ id: 'phone', label: 'What stays on your phone' },
 		{ id: 'leaves', label: 'What leaves your phone' },
 		{ id: 'use', label: 'How we use it' },
-		{ id: 'demo', label: 'Demo account' },
 		{ id: 'delete', label: 'Delete your account' },
 		{ id: 'children', label: 'Children' },
 		{ id: 'contact', label: 'Changes and contact' }
@@ -131,10 +130,6 @@
 			</p>
 		</section>
 
-		<section id="demo">
-			<h2><svg viewBox="0 0 100 100" aria-hidden="true"><path d={marker} /></svg>Demo account</h2>
-			<p>The demo account shows made-up data and sends nothing about you to VTOP.</p>
-		</section>
 
 		<section id="delete" class="delete">
 			<h2>Delete your account and data</h2>
