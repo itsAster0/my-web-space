@@ -1,0 +1,180 @@
+/* The app's palettes (design/src/vitapmate/ui/ColorTables.kt), light and dark tones per palette.
+   html[data-vp] picks the palette, html[data-vm] the mode; both are set before paint. */
+.vm {
+	--p-field-l: #c3c0ff;
+	--p-soft-l: #e2dfff;
+	--p-accent-l: #4d44e3;
+	--p-on-container-l: #3323cc;
+	--p-field-d: #3323cc;
+	--p-on-field-d: #e2dfff;
+	--p-accent-d: #c3c0ff;
+	--p-on-accent-d: #1d00a5;
+}
+html[data-vp='graphite'] .vm {
+	--p-field-l: #c7c5ce;
+	--p-soft-l: #e3e1ea;
+	--p-accent-l: #3b3b42;
+	--p-on-container-l: #1b1b21;
+	--p-field-d: #46464d;
+	--p-on-field-d: #e3e1ea;
+	--p-accent-d: #c7c5ce;
+	--p-on-accent-d: #1b1b21;
+}
+html[data-vp='ocean'] .vm {
+	--p-field-l: #94ccff;
+	--p-soft-l: #cde5ff;
+	--p-accent-l: #006399;
+	--p-on-container-l: #004b74;
+	--p-field-d: #004b74;
+	--p-on-field-d: #cde5ff;
+	--p-accent-d: #94ccff;
+	--p-on-accent-d: #003352;
+}
+html[data-vp='violet'] .vm {
+	--p-field-l: #d2bbff;
+	--p-soft-l: #eaddff;
+	--p-accent-l: #732ee4;
+	--p-on-container-l: #5a00c6;
+	--p-field-d: #5a00c6;
+	--p-on-field-d: #eaddff;
+	--p-accent-d: #d2bbff;
+	--p-on-accent-d: #3f008e;
+}
+
+/* Light */
+.vm {
+	--field: var(--p-field-l);
+	--on-field: #1b1b21;
+	--on-field-muted: color-mix(in srgb, #1b1b21 78%, var(--p-field-l));
+	--soft: var(--p-soft-l);
+	--on-soft: #1b1b21;
+	--on-soft-muted: color-mix(in srgb, #1b1b21 80%, var(--p-soft-l));
+	--accent: var(--p-accent-l);
+	--on-accent: #ffffff;
+	--container: var(--p-soft-l);
+	--on-container: var(--p-on-container-l);
+	--panel: #1b1b21;
+	--on-panel: #e3e1ea;
+	--panel-accent: var(--p-field-l);
+	--bg: #fbf9f9;
+	--bg2: #efeded;
+	--card: #ffffff;
+	--fg: #1b1c1c;
+	--muted: #464747;
+	--outline: #c7c6c6;
+	--deep: #121414;
+	--on-deep: #e3e2e2;
+	--deep-muted: #c7c6c6;
+	--deep-line: #464747;
+	--safe: #c4eed0;
+	--on-safe: #0f5223;
+	--warn: #ffe08a;
+	--on-warn: #5c4300;
+	--danger: #ffdad6;
+	--on-danger: #93000b;
+	color-scheme: light;
+}
+
+/* Dark and black */
+html[data-vm='dark'] .vm,
+html[data-vm='black'] .vm {
+	--field: var(--p-field-d);
+	--on-field: var(--p-on-field-d);
+	--on-field-muted: color-mix(in srgb, var(--p-on-field-d) 80%, var(--p-field-d));
+	--soft: #1f2020;
+	--on-soft: #e3e2e2;
+	--on-soft-muted: #c7c6c6;
+	--accent: var(--p-accent-d);
+	--on-accent: var(--p-on-accent-d);
+	--container: var(--p-field-d);
+	--on-container: var(--p-on-field-d);
+	--panel: var(--p-field-d);
+	--on-panel: var(--p-on-field-d);
+	--panel-accent: #ffffff;
+	--bg: #121414;
+	--bg2: #1b1c1c;
+	--card: #1f2020;
+	--fg: #e3e2e2;
+	--muted: #c7c6c6;
+	--outline: #464747;
+	--deep: #0d0e0f;
+	--safe: #1f5130;
+	--on-safe: #a8f0bc;
+	--warn: #574500;
+	--on-warn: #ffe08a;
+	--danger: #93000b;
+	--on-danger: #ffdad6;
+	color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+	html:not([data-vm]) .vm,
+	html[data-vm='system'] .vm {
+		--field: var(--p-field-d);
+		--on-field: var(--p-on-field-d);
+		--on-field-muted: color-mix(in srgb, var(--p-on-field-d) 80%, var(--p-field-d));
+		--soft: #1f2020;
+		--on-soft: #e3e2e2;
+		--on-soft-muted: #c7c6c6;
+		--accent: var(--p-accent-d);
+		--on-accent: var(--p-on-accent-d);
+		--container: var(--p-field-d);
+		--on-container: var(--p-on-field-d);
+		--panel: var(--p-field-d);
+		--on-panel: var(--p-on-field-d);
+		--panel-accent: #ffffff;
+		--bg: #121414;
+		--bg2: #1b1c1c;
+		--card: #1f2020;
+		--fg: #e3e2e2;
+		--muted: #c7c6c6;
+		--outline: #464747;
+		--deep: #0d0e0f;
+		--safe: #1f5130;
+		--on-safe: #a8f0bc;
+		--warn: #574500;
+		--on-warn: #ffe08a;
+		--danger: #93000b;
+		--on-danger: #ffdad6;
+		color-scheme: dark;
+	}
+}
+html[data-vm='black'] .vm {
+	--bg: #000000;
+	--bg2: #0d0e0f;
+	--soft: #121414;
+	--card: #1b1c1c;
+	--deep: #000000;
+	--deep-line: #343535;
+}
+
+.vm {
+	min-height: 100vh;
+	background: var(--bg);
+	color: var(--fg);
+	font-family: Inter, system-ui, sans-serif;
+	line-height: 1.6;
+	-webkit-font-smoothing: antialiased;
+	transition:
+		background-color 0.4s,
+		color 0.4s;
+}
+.vm ::selection {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+.vm :focus-visible {
+	outline: 3px solid var(--accent);
+	outline-offset: 3px;
+	border-radius: 8px;
+}
+.vm section,
+.vm footer {
+	transition: background-color 0.4s, color 0.4s;
+}
+@media (prefers-reduced-motion: reduce) {
+	.vm,
+	.vm section,
+	.vm footer {
+		transition: none;
+	}
+}
