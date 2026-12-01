@@ -1,205 +1,194 @@
 <script lang="ts">
-	import { Spring } from 'svelte/motion';
-	import { scallop } from './inview';
+  import * as stylex from "@stylexjs/stylex";
+  import { Spring } from "svelte/motion";
+  import { color, font } from "$lib/tokens.stylex";
+  import { scallop } from "./inview";
+  import { ui } from "./ui";
 
-	// A sample course: 42 of 53 classes attended.
-	const BASE_ATTENDED = 42;
-	const BASE_TOTAL = 53;
-	const MIN = 0.75;
+  // A sample course: 42 of 53 classes attended.
+  const BASE_ATTENDED = 42;
+  const BASE_TOTAL = 53;
+  const MIN = 0.75;
 
-	let skipped = $state(0);
-	let attended = $state(0);
+  let skipped = $state(0);
+  let attended = $state(0);
 
-	const a = $derived(BASE_ATTENDED + attended);
-	const t = $derived(BASE_TOTAL + attended + skipped);
-	const pct = $derived((a / t) * 100);
-	const canMiss = $derived(Math.max(0, Math.floor(a / MIN - t)));
-	const mustAttend = $derived(Math.max(0, Math.ceil((MIN * t - a) / (1 - MIN))));
-	const level = $derived(pct >= 80 ? 'safe' : pct >= 75 ? 'warn' : 'danger');
+  const a = $derived(BASE_ATTENDED + attended);
+  const t = $derived(BASE_TOTAL + attended + skipped);
+  const pct = $derived((a / t) * 100);
+  const canMiss = $derived(Math.max(0, Math.floor(a / MIN - t)));
+  const mustAttend = $derived(
+    Math.max(0, Math.ceil((MIN * t - a) / (1 - MIN))),
+  );
+  const level = $derived(pct >= 80 ? "safe" : pct >= 75 ? "warn" : "danger");
 
-	const shown = new Spring((BASE_ATTENDED / BASE_TOTAL) * 100, { stiffness: 0.12, damping: 0.5 });
-	const turn = new Spring(0, { stiffness: 0.08, damping: 0.4 });
-	$effect(() => {
-		shown.target = pct;
-		turn.target = (skipped - attended) * 40;
-	});
+  const shown = new Spring((BASE_ATTENDED / BASE_TOTAL) * 100, {
+    stiffness: 0.12,
+    damping: 0.5,
+  });
+  const turn = new Spring(0, { stiffness: 0.08, damping: 0.4 });
+  $effect(() => {
+    shown.target = pct;
+    turn.target = (skipped - attended) * 40;
+  });
 
-	const cookie = scallop(9, 0.07);
+  const cookie = scallop(9, 0.07);
+
+  const s = stylex.create({
+    calc: {
+      display: "grid",
+      gap: { default: 28, "@media (min-width: 56rem)": 56 },
+      gridTemplateColumns: {
+        default: "1fr",
+        "@media (min-width: 56rem)": "minmax(0, 18rem) 1fr",
+      },
+      alignItems: "center",
+    },
+    dial: {
+      position: "relative",
+      width: "min(100%, 15rem)",
+      aspectRatio: "1",
+      marginInline: "auto",
+    },
+    svg: {
+      position: "absolute",
+      inset: 0,
+      width: "100%",
+      height: "100%",
+      strokeWidth: 1,
+      transition: "fill 0.5s, stroke 0.5s",
+    },
+    read: {
+      position: "absolute",
+      inset: 0,
+      display: "grid",
+      placeContent: "center",
+      textAlign: "center",
+      transition: "color 0.5s",
+    },
+    safe: {
+      color: color["--color-green"],
+      fill: `color-mix(in srgb, ${color["--color-green"]} 12%, ${color["--color-card"]})`,
+      stroke: `color-mix(in srgb, ${color["--color-green"]} 45%, transparent)`,
+    },
+    warn: {
+      color: color["--color-orange"],
+      fill: `color-mix(in srgb, ${color["--color-orange"]} 12%, ${color["--color-card"]})`,
+      stroke: `color-mix(in srgb, ${color["--color-orange"]} 45%, transparent)`,
+    },
+    danger: {
+      color: color["--color-code"],
+      fill: `color-mix(in srgb, ${color["--color-code"]} 12%, ${color["--color-card"]})`,
+      stroke: `color-mix(in srgb, ${color["--color-code"]} 45%, transparent)`,
+    },
+    num: {
+      fontFamily: font["--font-mono"],
+      fontSize: "2.5rem",
+      fontWeight: 600,
+      letterSpacing: "-0.03em",
+      lineHeight: 1,
+      fontVariantNumeric: "tabular-nums",
+    },
+    unit: { fontSize: "0.5em" },
+    course: {
+      marginTop: 8,
+      fontSize: "0.8125rem",
+      color: color["--color-muted"],
+    },
+    classes: {
+      display: "flex",
+      flexWrap: "wrap",
+      alignItems: "center",
+      gap: "4px 8px",
+      color: color["--color-muted"],
+    },
+    strong: {
+      color: color["--color-fg"],
+      fontWeight: 600,
+      fontVariantNumeric: "tabular-nums",
+    },
+    verdict: {
+      marginTop: 10,
+      marginBottom: 20,
+      minHeight: "2.8em",
+      fontSize: "1.125rem",
+      fontWeight: 500,
+      lineHeight: 1.4,
+      color: color["--color-fg"],
+      textWrap: "balance",
+    },
+    hl: { color: color["--color-link"], fontWeight: 600 },
+    controls: { display: "flex", flexWrap: "wrap", gap: 8 },
+    disabled: {
+      opacity: { default: 1, ":disabled": 0.45 },
+      cursor: { default: "pointer", ":disabled": "default" },
+    },
+    fine: {
+      marginTop: 18,
+      maxWidth: "48ch",
+      fontSize: "0.8125rem",
+      color: color["--color-subtle"],
+    },
+  });
 </script>
 
-<div class="calc level-{level}">
-	<div class="dial" aria-hidden="true">
-		<svg viewBox="0 0 100 100" style="transform: rotate({turn.current}deg)">
-			<path d={cookie} />
-		</svg>
-		<div class="read">
-			<span class="num">{shown.current.toFixed(1)}<small>%</small></span>
-			<span class="course">Computer Networks</span>
-		</div>
-	</div>
+<div {...stylex.attrs(s.calc)}>
+  <div aria-hidden="true" {...stylex.attrs(s.dial)}>
+    <svg
+      viewBox="-2 -2 104 104"
+      style="transform: rotate({turn.current}deg)"
+      {...stylex.attrs(s.svg, s[level])}
+    >
+      <path d={cookie} />
+    </svg>
+    <div {...stylex.attrs(s.read, s[level])}>
+      <span {...stylex.attrs(s.num)}
+        >{shown.current.toFixed(1)}<small {...stylex.attrs(s.unit)}>%</small
+        ></span
+      >
+      <span {...stylex.attrs(s.course)}>Computer Networks</span>
+    </div>
+  </div>
 
-	<div class="side">
-		<p class="classes"><b>{a}</b> of <b>{t}</b> classes attended <span class="sample">Sample</span></p>
-		<p class="verdict" aria-live="polite">
-			{#if pct >= MIN * 100}
-				{#if canMiss === 0}
-					At the line. Miss one more and you drop below 75%.
-				{:else}
-					You can miss <b>{canMiss}</b> more {canMiss === 1 ? 'class' : 'classes'} and stay at 75%.
-				{/if}
-			{:else}
-				Below 75%. Attend <b>{mustAttend}</b> in a row to get back.
-			{/if}
-		</p>
-		<div class="controls">
-			<button class="skip" onclick={() => skipped++}>Skip a class</button>
-			<button class="go" onclick={() => attended++}>Attend a class</button>
-			<button class="reset" onclick={() => (skipped = attended = 0)} disabled={!skipped && !attended}>
-				Reset
-			</button>
-		</div>
-		<p class="fine">
-			The app works from your exact classes, so a 74.6% that VTOP rounds up to 75% still shows as
-			below the line.
-		</p>
-	</div>
+  <div>
+    <p {...stylex.attrs(s.classes)}>
+      <span
+        ><b {...stylex.attrs(s.strong)}>{a}</b> of
+        <b {...stylex.attrs(s.strong)}>{t}</b> classes attended</span
+      >
+      <span {...stylex.attrs(ui.pill)}>Sample</span>
+    </p>
+    <p aria-live="polite" {...stylex.attrs(s.verdict)}>
+      {#if pct >= MIN * 100}
+        {#if canMiss === 0}
+          At the line. Miss one more and you drop below 75%.
+        {:else}
+          You can miss <b {...stylex.attrs(s.hl)}>{canMiss}</b> more
+          {canMiss === 1 ? "class" : "classes"} and stay at 75%.
+        {/if}
+      {:else}
+        Below 75%. Attend <b {...stylex.attrs(s.hl)}>{mustAttend}</b> in a row to
+        get back.
+      {/if}
+    </p>
+    <div {...stylex.attrs(s.controls)}>
+      <button onclick={() => skipped++} {...stylex.attrs(ui.button, ui.focus)}
+        >Skip a class</button
+      >
+      <button onclick={() => attended++} {...stylex.attrs(ui.button, ui.focus)}
+        >Attend a class</button
+      >
+      <button
+        onclick={() => (skipped = attended = 0)}
+        disabled={!skipped && !attended}
+        {...stylex.attrs(ui.button, ui.focus, s.disabled)}
+      >
+        Reset
+      </button>
+    </div>
+    <p {...stylex.attrs(s.fine)}>
+      The app works from your exact classes, so a 74.6% that VTOP rounds up to
+      75% still shows as below the line.
+    </p>
+  </div>
 </div>
-
-<style>
-	.calc {
-		display: grid;
-		gap: 2rem;
-		align-items: center;
-		--tone: var(--safe);
-		--on-tone: var(--on-safe);
-	}
-	.level-warn {
-		--tone: var(--warn);
-		--on-tone: var(--on-warn);
-	}
-	.level-danger {
-		--tone: var(--danger);
-		--on-tone: var(--on-danger);
-	}
-	.dial {
-		position: relative;
-		width: min(100%, 22rem);
-		aspect-ratio: 1;
-		margin: 0 auto;
-	}
-	.dial svg {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		fill: var(--tone);
-		transition: fill 0.5s;
-	}
-	.read {
-		position: absolute;
-		inset: 0;
-		display: grid;
-		place-content: center;
-		text-align: center;
-		color: var(--on-tone);
-		transition: color 0.5s;
-	}
-	.num {
-		font-size: clamp(3.5rem, 15vw, 5.5rem);
-		font-weight: 800;
-		letter-spacing: -0.04em;
-		line-height: 1;
-		font-variant-numeric: tabular-nums;
-	}
-	.num small {
-		font-size: 0.45em;
-		letter-spacing: 0;
-	}
-	.course {
-		margin-top: 0.5rem;
-		font-weight: 600;
-		font-size: 0.9375rem;
-	}
-	.classes {
-		margin: 0;
-		color: var(--muted);
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.25rem 0.5rem;
-	}
-	.classes b {
-		color: var(--fg);
-		font-variant-numeric: tabular-nums;
-	}
-	.sample {
-		font-size: 0.75rem;
-		font-weight: 600;
-		padding: 0.125rem 0.5rem;
-		border-radius: 999px;
-		background: var(--bg2);
-		color: var(--muted);
-	}
-	.verdict {
-		margin: 0.75rem 0 1.5rem;
-		font-size: clamp(1.375rem, 3.4vw, 1.875rem);
-		font-weight: 700;
-		letter-spacing: -0.02em;
-		line-height: 1.2;
-		text-wrap: balance;
-		min-height: 2.4em;
-	}
-	.verdict b {
-		color: var(--accent);
-	}
-	.controls {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-	}
-	button {
-		font: inherit;
-		font-weight: 600;
-		padding: 0.8rem 1.25rem;
-		border-radius: 999px;
-		border: 0;
-		cursor: pointer;
-		transition:
-			border-radius 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-			transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-			opacity 0.2s;
-	}
-	button:active:not(:disabled) {
-		border-radius: 0.875rem;
-		transform: scale(0.96);
-	}
-	.skip {
-		background: var(--accent);
-		color: var(--on-accent);
-	}
-	.go {
-		background: var(--container);
-		color: var(--on-container);
-	}
-	.reset {
-		background: transparent;
-		color: var(--fg);
-		box-shadow: inset 0 0 0 2px var(--outline);
-	}
-	.reset:disabled {
-		opacity: 0.4;
-		cursor: default;
-	}
-	.fine {
-		margin: 1.25rem 0 0;
-		max-width: 48ch;
-		font-size: 0.875rem;
-		color: var(--muted);
-	}
-	@media (min-width: 56rem) {
-		.calc {
-			grid-template-columns: 1fr 1.1fr;
-			gap: 4rem;
-		}
-	}
-</style>

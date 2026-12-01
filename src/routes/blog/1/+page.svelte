@@ -1,14 +1,22 @@
 <script lang="ts">
   import { meta } from "./meta.ts";
   import { formatDate } from "$lib/utils";
+  import * as stylex from "@stylexjs/stylex";
+  import { color, font } from "$lib/tokens.stylex";
+
+  const s = stylex.create({
+    date: {
+      fontFamily: font["--font-mono"],
+      fontSize: "0.8125rem",
+      color: color["--color-subtle"],
+    },
+  });
 </script>
 
-<article class="prose max-w-none prose-invert">
-  <h1 class="henny-penny-regular text-center" id="toc:title">
-    Putting Fun to Use
-  </h1>
-  <p class="text-center text-sm italic opacity-70">
-    Published on <time datetime={meta.date}>{formatDate(meta.date)}</time>
+<article class="prose">
+  <h1 id="toc:title">Putting Fun to Use</h1>
+  <p {...stylex.attrs(s.date)}>
+    <time datetime={meta.date}>{formatDate(meta.date)}</time>
   </p>
 
   <p>
@@ -20,7 +28,7 @@
     results into a showcase.
   </p>
 
-  <h2 id="toc:why" class="">Why This Exists</h2>
+  <h2 id="toc:why">Why This Exists</h2>
   <p>
     I am still a college student, and I like to code. By that, I mean I enjoy
     actually writing the code, understanding the system, debugging it, and
@@ -96,8 +104,8 @@
   <h2 id="toc:the-start">Starting With a Browser Shell</h2>
 
   <p>
-    I want to start with a shell in the browser. <span class="font-bold"
-      >A shell in the browser?</span
+    I want to start with a shell in the browser. <strong
+      >A shell in the browser?</strong
     > Yeah, but how?
   </p>
 

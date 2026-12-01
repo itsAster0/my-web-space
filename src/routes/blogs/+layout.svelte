@@ -1,8 +1,6 @@
 <script lang="ts">
-	let { children } = $props();
-  import BlogLayout from '$lib/components/blogLayout.svelte';
+  let { children } = $props();
 </script>
-<BlogLayout {children}/>
 
-
-
+<!-- The index is its own single-column page; posts under /blog keep the sidebar layout. -->
+{@render children()}
