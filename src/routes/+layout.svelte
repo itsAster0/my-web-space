@@ -4,6 +4,7 @@
 	import '$lib/tokens.stylex';
 	import favicon from '$lib/assets/icon.webp';
 	import CommandPalette from '$lib/components/CommandPalette.svelte';
+	import SelectionEntropy from '$lib/components/SelectionEntropy.svelte';
 	import { dev } from '$app/environment';
 	import { onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -51,3 +52,4 @@
 </svelte:head>
 {@render children()}
 <CommandPalette />
+<SelectionEntropy />

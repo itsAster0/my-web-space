@@ -166,6 +166,38 @@
     color: var(--color-link-hover);
     text-decoration-color: var(--color-link-hover);
   }
+  /* Native MathML. Wrap display equations in .eq to number them (1), (2), … per page. */
+  .prose {
+    counter-reset: eq;
+  }
+  .prose math {
+    font-size: 1.05em;
+    color: var(--color-fg);
+  }
+  .prose .eq {
+    display: flex;
+    align-items: center;
+    gap: 1em;
+    margin: 1.25em 0;
+    padding-block: 0.25em;
+    /* Wide equations scroll sideways; never show a vertical scrollbar. */
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .prose .eq::-webkit-scrollbar {
+    display: none;
+  }
+  .prose .eq math {
+    flex: 1;
+  }
+  .prose .eq::after {
+    counter-increment: eq;
+    content: "(" counter(eq) ")";
+    color: var(--color-subtle);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+  }
 }
 
 html,
@@ -185,6 +217,14 @@ body::-webkit-scrollbar {
 
 html {
   scroll-behavior: smooth;
+  /* Native controls and inner scrollbars render dark instead of light grey on white. */
+  color-scheme: dark;
+}
+
+/* Inner scroll areas (tables, wide equations): thin and quiet. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
 }
 
 ::selection {

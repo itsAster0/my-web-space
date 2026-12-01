@@ -4,6 +4,8 @@
   import { onMount, tick } from "svelte";
   import Btn from "./Btn.svelte";
   import { query, setQuery } from "./url";
+  import { calc } from "$lib/calc";
+  import { solve } from "./challenge";
   import {
     bitMeaning,
     exactDecimal,
@@ -31,25 +33,17 @@
 
   let input = $state("0.1");
 
-  /** A number, or two numbers joined by + - * /. */
-  function evaluate(text: string): number | null {
-    const t = text.trim();
-    if (/^[-+]?(Infinity|NaN)$/.test(t)) return Number(t);
-    if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t)) return Number(t);
-    const m = /^(.+?)\s([-+*/])\s(.+)$/.exec(t);
-    if (!m) return null;
-    const [a, b] = [evaluate(m[1]), evaluate(m[3])];
-    if (a === null || b === null) return null;
-    return { "+": a + b, "-": a - b, "*": a * b, "/": a / b }[m[2]]!;
-  }
-
-  const value = $derived(evaluate(input));
+  const value = $derived(calc(input));
+  // Past 2⁵³ the gap between doubles is 2 or more, so adding 1 rounds away.
+  $effect(() => {
+    if (value !== null && Number.isFinite(value) && value + 1 === value) solve("/lab/float");
+  });
 
   // ?v=2026 opens with that value; the box writes back so links stay shareable.
   let ready = $state(false);
   onMount(() => {
     const v = query().get("v");
-    if (v && evaluate(v) !== null) input = v;
+    if (v && calc(v) !== null) input = v;
     tick().then(() => (ready = true));
   });
   $effect(() => {
@@ -175,7 +169,7 @@
 
 <input
   bind:value={input}
-  aria-label="a number, or two numbers with + - * /"
+  aria-label="a number or an expression"
   spellcheck="false"
   autocomplete="off"
   {...stylex.attrs(s.input)}
@@ -211,7 +205,8 @@
 
 {#if value === null || !f}
   <p {...stylex.attrs(s.panel, s.bad)}>
-    type a number, or two numbers separated by spaces and +, -, *, or /
+    Type a number or an expression using +, −, ×, ÷, ^, parentheses, pi, or
+    sqrt().
   </p>
 {:else}
   <div role="group" aria-label="the 64 bits" {...stylex.attrs(s.bits)}>

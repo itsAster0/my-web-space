@@ -1,7 +1,11 @@
 <script lang="ts">
   import * as stylex from "@stylexjs/stylex";
   import { goto } from "$app/navigation";
+  import { calc } from "$lib/calc";
   import { labPages } from "$lib/lab";
+  import { huffman } from "$lib/lab/huffman";
+  import { factorString } from "$lib/lab/primes";
+  import { minimalSize, parse, subset, thompson, trace } from "$lib/lab/regex";
   import { getPosts } from "$lib/posts";
   import { color, font } from "$lib/tokens.stylex";
 
@@ -28,12 +32,48 @@
     { cmd: "open /vitapmate", hint: "android app", run: go("/vitapmate") },
     {
       cmd: "life",
-      hint: "run the game of life over this page",
+      hint: "run Conway's Game of Life on this page",
       run: () => dispatchEvent(new Event("life:toggle")),
     },
     {
+      cmd: "shuf /lab",
+      hint: "open a random lab note",
+      run: () =>
+        goto(labPages[Math.floor(Math.random() * labPages.length)].href),
+    },
+    {
+      cmd: "factor <n>",
+      hint: "factor an integer, try factor 2026",
+      run: go("/lab/primes"),
+    },
+    {
+      cmd: "rule <0-255>",
+      hint: "render an elementary cellular automaton",
+      run: go("/lab/automata"),
+    },
+    {
+      cmd: "huffman <text>",
+      hint: "build a Huffman tree and compute entropy",
+      run: go("/lab/huffman"),
+    },
+    {
+      cmd: "match <regex> <text>",
+      hint: "test a string against a regular expression",
+      run: go("/lab/regex"),
+    },
+    {
+      cmd: "grep <regex>",
+      hint: "filter commands with a regular expression",
+      run: go("/lab/regex"),
+    },
+    {
+      cmd: "= <expression>",
+      hint: "evaluate in 64-bit doubles, try = 0.1 + 0.2",
+      run: go("/lab/float"),
+    },
+    {
       cmd: "float <number>",
-      hint: "see its 64 bits, e.g. float 0.1 + 0.2",
+      hint: "inspect 64-bit layout, try float 0.1 + 0.2",
       run: go("/lab/float"),
     },
     { cmd: "cat /robots.txt", hint: "crawler rules", run: away("/robots.txt") },
@@ -77,14 +117,94 @@
     if (f)
       out.push({
         cmd: `float ${f[1]}`,
-        hint: "inspect its 64 bits",
+        hint: "inspect the 64-bit layout",
         run: go(`/lab/float?v=${encodeURIComponent(f[1])}`),
+      });
+    // "= 2^53 + 1", or any expression with an operator, is worked out in doubles.
+    const expr = q.trim().replace(/^=\s*/, "");
+    const v = /^=|[-+*/^%(]/.test(q.trim()) ? calc(expr) : null;
+    if (v !== null)
+      out.push({
+        cmd: `= ${Object.is(v, -0) ? "-0" : v}`,
+        hint: `inspect the 64 bits of ${expr}`,
+        run: go(`/lab/float?v=${encodeURIComponent(expr)}`),
+      });
+    const t = q.trim();
+    const arg = (name: string) => new RegExp(`^${name}\\s+(.+)$`).exec(t)?.[1];
+    const n = Number(arg("factor"));
+    if (Number.isInteger(n) && n >= 2 && n <= 1e12)
+      out.push({
+        cmd: `${n} = ${factorString(n) === "prime" ? `${n}, prime` : factorString(n)}`,
+        hint: "prime factorisation · open /lab/primes",
+        run: go("/lab/primes"),
+      });
+    const r = Number(arg("rule"));
+    if (Number.isInteger(r) && r >= 0 && r <= 255)
+      out.push({
+        cmd: `rule ${r}`,
+        hint: `0b${r.toString(2).padStart(8, "0")} · open in /lab/automata`,
+        run: go(`/lab/automata?rule=${r}`),
+      });
+    const text = arg("huffman");
+    if (text) {
+      const h = huffman(text);
+      out.push({
+        cmd: `huffman: ${h.bits} bits`,
+        hint: `${8 * h.total} bits in ASCII · H = ${h.entropy.toFixed(2)} bits/char`,
+        run: go(`/lab/huffman?t=${encodeURIComponent(text)}`),
+      });
+    }
+    const m = /^match\s+(\S+)\s+(\S*)$/.exec(t);
+    if (m)
+      try {
+        const nfa = thompson(parse(m[1]));
+        const ok = trace(nfa, m[2]).at(-1)!.has(nfa.accept);
+        out.push({
+          cmd: `${ok ? "accept" : "reject"}: ${m[2] || "ε"} ${ok ? "∈" : "∉"} L(${m[1]})`,
+          hint: "trace in /lab/regex",
+          run: go(
+            `/lab/regex?re=${encodeURIComponent(m[1])}&s=${encodeURIComponent(m[2])}`,
+          ),
+        });
+      } catch {
+        // not a pattern this engine supports; fall through to the fuzzy list
+      }
+    const pattern = arg("grep");
+    if (pattern) {
+      let re: RegExp | null = null;
+      try {
+        re = new RegExp(pattern, "i");
+      } catch {
+        // invalid pattern: show no matches rather than throw
+      }
+      let size = "";
+      try {
+        const dfa = subset(thompson(parse(pattern)));
+        size = ` · DFA ${dfa.sets.length} → ${minimalSize(dfa)} states`;
+      } catch {
+        // uses syntax the lab engine lacks; still usable as a filter
+      }
+      return [
+        {
+          cmd: `grep ${pattern}`,
+          hint: `inspect the automaton${size}`,
+          run: go(`/lab/regex?re=${encodeURIComponent(pattern)}`),
+        },
+        ...(re ? base.filter((e) => re.test(`${e.cmd} ${e.hint}`)) : []),
+      ];
+    }
+    // Hidden: there is no path that survives this.
+    if (/^(sudo\s+)?rm\s+-rf\s+\/?\s*$/.test(t))
+      out.push({
+        cmd: "rm: no path found",
+        hint: "all cells blocked · open /lab/paths",
+        run: go("/lab/paths"),
       });
     const path = /^(?:cd\s+)?(\/\S*)$/.exec(q.trim());
     if (path)
       out.push({
         cmd: `cd ${path[1]}`,
-        hint: "go to this path",
+        hint: "open this route",
         run: go(path[1]),
       });
     return [
@@ -128,6 +248,7 @@
 
   function onInputKey(e: KeyboardEvent) {
     const n = results.length;
+    if (!n && e.key !== "Enter") return;
     if (e.key === "ArrowDown") sel = (sel + 1) % n;
     else if (e.key === "ArrowUp") sel = (sel - 1 + n) % n;
     else if (e.key === "Enter" && results[sel]) run(results[sel]);

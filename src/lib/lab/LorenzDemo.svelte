@@ -4,6 +4,7 @@
   import { onScreen } from "./onscreen";
   import { color, font } from "$lib/tokens.stylex";
   import Btn from "./Btn.svelte";
+  import { solve } from "./challenge";
   import Slider from "./Slider.svelte";
   import {
     CLASSIC,
@@ -55,6 +56,11 @@
   onMount(() => {
     reset();
     running = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  });
+
+  // Chaos sets in near ρ ≈ 24.74.
+  $effect(() => {
+    if (k.rho >= 24.7 && k.rho <= 24.8) solve("/lab/lorenz");
   });
 
   // Restart whenever the experiment changes.

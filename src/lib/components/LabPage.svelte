@@ -7,6 +7,7 @@
   import { page } from "$app/state";
   import { labPages } from "$lib/lab";
   import Reveal from "./Reveal.svelte";
+  import { solved } from "$lib/lab/challenge";
 
   type Ref = { label: string; href: string };
 
@@ -26,6 +27,34 @@
 
   // The lab reads as a series: link the notes before and after this one.
   const at = $derived(labPages.findIndex((p) => p.href === page.url.pathname));
+  const me = $derived(at >= 0 ? labPages[at] : null);
+  const challenge = $derived(me && "challenge" in me ? me.challenge : null);
+  const related = $derived(
+    (me?.related ?? []).map((r) => ({
+      ...r,
+      title: labPages.find((p) => p.href === r.href)?.title ?? r.href,
+    })),
+  );
+  let done = $state(false);
+  $effect(() => {
+    const href = page.url.pathname;
+    done = solved().has(href);
+    const on = (e: Event) =>
+      (e as CustomEvent<string>).detail === href && (done = true);
+    addEventListener("lab:solved", on);
+    return () => removeEventListener("lab:solved", on);
+  });
+  // The demos keep their state in the URL, so the current link reproduces the view.
+  let copied = $state(false);
+  async function share() {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      copied = true;
+      setTimeout(() => (copied = false), 1500);
+    } catch {
+      // clipboard blocked: nothing to do
+    }
+  }
   const prev = $derived(at > 0 ? labPages[at - 1] : null);
   const next = $derived(
     at >= 0 && at < labPages.length - 1 ? labPages[at + 1] : null,
@@ -53,8 +82,57 @@
         ":hover": color["--color-link"],
       },
     },
-    title: {
+    head: {
+      display: "flex",
+      flexWrap: "wrap",
+      alignItems: "baseline",
+      columnGap: 10,
       marginTop: 28,
+    },
+    tag: {
+      fontFamily: font["--font-mono"],
+      fontSize: "0.75rem",
+      color: color["--color-subtle"],
+    },
+    caption: {
+      marginTop: 10,
+      fontFamily: font["--font-mono"],
+      fontSize: "0.75rem",
+      lineHeight: 1.5,
+      color: color["--color-subtle"],
+    },
+    fig: { color: color["--color-muted"] },
+    share: {
+      marginLeft: 8,
+      color: {
+        default: color["--color-subtle"],
+        ":hover": color["--color-link"],
+      },
+      textDecorationLine: "underline",
+      textDecorationColor: color["--color-border-strong"],
+      textUnderlineOffset: 3,
+      cursor: "pointer",
+    },
+    challenge: {
+      marginTop: 6,
+      fontFamily: font["--font-mono"],
+      fontSize: "0.75rem",
+      color: color["--color-muted"],
+    },
+    done: { color: color["--color-green"] },
+    related: {
+      display: "flex",
+      flexDirection: "column",
+      gap: 6,
+      fontSize: "0.875rem",
+    },
+    why: { color: color["--color-subtle"] },
+    qed: {
+      marginTop: 8,
+      textAlign: "right",
+      color: color["--color-subtle"],
+    },
+    title: {
       fontSize: "1.25rem",
       fontWeight: 600,
       letterSpacing: "-0.01em",
@@ -133,20 +211,54 @@
       <a href="/" {...stylex.attrs(s.navLink)}>cd ~</a>
       <a href="/lab" {...stylex.attrs(s.navLink)}>ls /lab</a>
     </nav>
-    <h1 {...stylex.attrs(s.title)}>{title}</h1>
+    <div {...stylex.attrs(s.head)}>
+      <h1 {...stylex.attrs(s.title)}>{title}</h1>
+      {#if me}<span {...stylex.attrs(s.tag)}>[{me.field}]</span>{/if}
+    </div>
     <p {...stylex.attrs(s.lede)}>{lede}</p>
   </Reveal>
 
   {#if demo}
     <Reveal step={1}>
-      <div {...stylex.attrs(s.demo)}>{@render demo()}</div>
+      <figure {...stylex.attrs(s.demo)}>
+        {@render demo()}
+        {#if me}
+          <figcaption {...stylex.attrs(s.caption)}>
+            <span {...stylex.attrs(s.fig)}>fig. 1</span> · {me.spec}
+            <button type="button" onclick={share} {...stylex.attrs(s.share)}
+              >{copied ? "copied ✓" : "copy link"}</button
+            >
+          </figcaption>
+          {#if challenge}
+            <p
+              aria-live="polite"
+              {...stylex.attrs(s.challenge, done && s.done)}
+            >
+              {done ? "✓ solved" : "○ challenge"} · {challenge}
+            </p>
+          {/if}
+        {/if}
+      </figure>
     </Reveal>
   {/if}
 
   <Reveal step={2}>
     <div {...stylex.attrs(s.body)}>
       <div class="prose">{@render children()}</div>
+      <p aria-hidden="true" {...stylex.attrs(s.qed)}>∎</p>
     </div>
+
+    {#if related.length}
+      <h2 {...stylex.attrs(s.refsHead)}>related</h2>
+      <ul {...stylex.attrs(s.related)}>
+        {#each related as r (r.href)}
+          <li>
+            <a href={r.href} {...stylex.attrs(s.ref)}>{r.title}</a>
+            <span {...stylex.attrs(s.why)}>: {r.why}</span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
 
     <h2 {...stylex.attrs(s.refsHead)}>references</h2>
     <ol {...stylex.attrs(s.refs)}>
@@ -163,7 +275,7 @@
     </ol>
 
     {#if prev || next}
-      <nav aria-label="more notes" {...stylex.attrs(s.pager)}>
+      <nav aria-label="adjacent notes" {...stylex.attrs(s.pager)}>
         {#if prev}
           <a href={prev.href} {...stylex.attrs(s.pageLink)}>
             <span {...stylex.attrs(s.pageDir)}>‹ prev</span>

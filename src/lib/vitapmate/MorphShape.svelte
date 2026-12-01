@@ -24,14 +24,23 @@
       transition: "fill 150ms ease",
     },
     active: { fill: color["--color-link"] },
+    link: { display: "inline-flex", cursor: "help" },
   });
 </script>
 
-<svg
-  viewBox="0 0 100 100"
+<!-- Easter egg: the outline is a two-term Fourier series, so it links to that note. -->
+<a
+  href="/lab/fourier"
   aria-hidden="true"
-  style="transform: rotate({spin.current}deg)"
-  {...stylex.attrs(s.svg, active && s.active)}
+  tabindex="-1"
+  title="r(θ) = r₀(1 + {amp.target} cos {lobes}θ), a two-term Fourier series"
+  {...stylex.attrs(s.link)}
 >
-  <path {d} />
-</svg>
+  <svg
+    viewBox="0 0 100 100"
+    style="transform: rotate({spin.current}deg)"
+    {...stylex.attrs(s.svg, active && s.active)}
+  >
+    <path {d} />
+  </svg>
+</a>

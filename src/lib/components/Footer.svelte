@@ -7,6 +7,10 @@
   import * as stylex from "@stylexjs/stylex";
   import { onMount } from "svelte";
   import { quotes } from "$lib/quotes";
+  import { spacetime } from "$lib/lab/ca";
+  import { huffman } from "$lib/lab/huffman";
+  import { det, eig } from "$lib/lab/matrix";
+  import { factorString } from "$lib/lab/primes";
   import { color, font } from "$lib/tokens.stylex";
   import Life from "./Life.svelte";
 
@@ -21,19 +25,58 @@
     `0x${YEAR.toString(16)}`,
     `0o${YEAR.toString(8)}`,
     `0b${YEAR.toString(2)}`,
+    factorString(YEAR) === "prime" ? `${YEAR} ∈ ℙ` : `${factorString(YEAR)}`,
   ];
+  const FACTORS = radix.length - 1;
   let r = $state(0);
+  // 3:14, morning or afternoon.
+  let piTime = $state(false);
 
   onMount(() => {
     i = Math.floor(Math.random() * quotes.length);
+    const tick = () => {
+      const d = new Date();
+      piTime = d.getHours() % 12 === 3 && d.getMinutes() === 14;
+    };
+    tick();
+    const clock = setInterval(tick, 20_000);
     if (!greeted) {
       greeted = true;
+      // Rule 30 from a single cell, drawn in the console.
+      const seed = new Uint8Array(41);
+      seed[20] = 1;
+      const art = spacetime(seed, 30, 16)
+        .map((row) => [...row].map((c) => (c ? "█" : " ")).join(""))
+        .join("\n");
       console.log(
-        "%chello.%c\ntry ls /lab for the interactive notes\npress ⌘K or / for the command palette\nsource: github.com/itsAster0/my-web-space\ntry ↑ ↑ ↓ ↓ ← → ← → b a",
+        `%chello.%c\n${art}\n↑ rule 30, /lab/automata\n\nls /lab for interactive notes\n⌘K or / opens the command palette\nsource: github.com/itsAster0/my-web-space\ntry ↑ ↑ ↓ ↓ ← → ← → b a\ntype lab here for a small REPL`,
         "font-weight:bold;font-size:14px",
-        "",
+        "font-family:monospace;line-height:1",
       );
+      // A tiny REPL for people who open the console.
+      Object.assign(window, {
+        lab: {
+          factor: (n: number) => `${n} = ${factorString(n)} · /lab/primes`,
+          pi: (n = 1e6) => {
+            let h = 0;
+            for (let k = 0; k < n; k++)
+              h += Math.random() ** 2 + Math.random() ** 2 <= 1 ? 1 : 0;
+            return `π ≈ ${(4 * h) / n} from ${n.toLocaleString("en")} darts · /lab/montecarlo`;
+          },
+          det: (a: number, b: number, c: number, d: number) => {
+            const e = eig([a, b, c, d]);
+            return `det = ${det([a, b, c, d])}, λ = ${e.real ? e.values.join(", ") : `${e.re} ± ${e.im}i`} · /lab/matrix`;
+          },
+          huffman: (t: string) => {
+            const h = huffman(t);
+            return `${h.bits} Huffman bits, ${8 * h.total} ASCII, H = ${h.entropy.toFixed(3)} bits/char · /lab/huffman`;
+          },
+          help: () =>
+            "lab.factor(n) · lab.pi(n) · lab.det(a, b, c, d) · lab.huffman(text)",
+        },
+      });
     }
+    return () => clearInterval(clock);
   });
 
   const s = stylex.create({
@@ -98,11 +141,22 @@
         onclick={() => (r = (r + 1) % radix.length)}
         {...stylex.attrs(s.plain, r > 0 && s.mono)}>{radix[r]}</button
       >
-      {#if r > 0}
+      {#if r === FACTORS}
+        <a
+          href="/lab/primes"
+          title="prime factorisation"
+          {...stylex.attrs(s.who, s.mono)}>primes ↗</a
+        >
+      {:else if r > 0}
         <a
           href="/lab/float?v={YEAR}"
-          title="see the 64 bits for {YEAR}"
-          {...stylex.attrs(s.who, s.mono)}>(bits ↗)</a
+          title="inspect the 64-bit float for {YEAR}"
+          {...stylex.attrs(s.who, s.mono)}>bits ↗</a
+        >
+      {/if}
+      {#if piTime}
+        <a href="/lab/montecarlo" title="3:14" {...stylex.attrs(s.who, s.mono)}
+          >π o'clock</a
         >
       {/if}
       aster0
@@ -142,6 +196,11 @@
     <a href={q.link} rel="noopener" target="_blank" {...stylex.attrs(s.who)}
       >{q.who}</a
     >
+    {#if q.lab}
+      <a href={q.lab} title="related lab note" {...stylex.attrs(s.who, s.mono)}
+        >↳ {q.lab}</a
+      >
+    {/if}
   </p>
 </footer>
 <Life />

@@ -2,6 +2,8 @@
   import * as stylex from "@stylexjs/stylex";
   import { onMount, tick } from "svelte";
   import { query, setQuery } from "./url";
+  import { carve, generate, type Gen } from "./maze";
+  import { mulberry32 } from "./rng";
   import { color, font } from "$lib/tokens.stylex";
   import Btn from "./Btn.svelte";
   import {
@@ -56,6 +58,12 @@
     const q = query();
     const m = q.get("map");
     if (m && m in MAPS) load(m);
+    // ?maze=wilson:3 opens a maze from the maze note, carved with the same seed.
+    const [gen, seed] = (q.get("maze") ?? "").split(":");
+    if (["dfs", "kruskal", "prim", "wilson"].includes(gen) && Number.isInteger(+seed)) {
+      board = carve(generate(gen as Gen, mulberry32(+seed)));
+      mapName = "custom";
+    }
     const a = q.get("algo");
     if (a && (ALGOS as string[]).includes(a)) algo = a as Algo;
     diag = q.get("diag") === "8";

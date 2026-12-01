@@ -1,6 +1,5 @@
 <script lang="ts">
   import { meta } from "./meta.ts";
-  import { formatDate } from "$lib/utils";
   import * as stylex from "@stylexjs/stylex";
   import { color, font } from "$lib/tokens.stylex";
 
@@ -16,7 +15,7 @@
 <article class="prose">
   <h1 id="toc:title">Putting Fun to Use</h1>
   <p {...stylex.attrs(s.date)}>
-    <time datetime={meta.date}>{formatDate(meta.date)}</time>
+    <time datetime={meta.date}>{meta.date}</time>
   </p>
 
   <p>

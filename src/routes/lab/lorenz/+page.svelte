@@ -35,15 +35,38 @@
     In 1963, meteorologist Edward Lorenz reduced a model of convection, warm air
     rising and cool air sinking, to three variables that change over time:
   </p>
-  <ul>
-    <li><code>dx/dt = σ(y − x)</code> measures how fast the air turns over.</li>
-    <li>
-      <code>dy/dt = x(ρ − z) − y</code> tracks the temperature difference.
-    </li>
-    <li>
-      <code>dz/dt = xy − βz</code> measures how far the profile is from linear.
-    </li>
-  </ul>
+  <div class="eq">
+    <math display="block"
+      ><mfrac
+        ><mrow><mi>d</mi><mi>x</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow
+        ></mfrac
+      ><mo>=</mo><mi>σ</mi><mo>(</mo><mi>y</mi><mo>−</mo><mi>x</mi><mo>)</mo
+      ></math
+    >
+  </div>
+  <div class="eq">
+    <math display="block"
+      ><mfrac
+        ><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow
+        ></mfrac
+      ><mo>=</mo><mi>x</mi><mo>(</mo><mi>ρ</mi><mo>−</mo><mi>z</mi><mo>)</mo><mo
+        >−</mo
+      ><mi>y</mi></math
+    >
+  </div>
+  <div class="eq">
+    <math display="block"
+      ><mfrac
+        ><mrow><mi>d</mi><mi>z</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow
+        ></mfrac
+      ><mo>=</mo><mi>x</mi><mi>y</mi><mo>−</mo><mi>β</mi><mi>z</mi></math
+    >
+  </div>
+  <p>
+    Here <code>x</code> in (1) is how fast the air turns over, <code>y</code> in
+    (2) is the temperature difference, and <code>z</code> in (3) is how far the temperature
+    profile is from linear.
+  </p>
   <p>
     Nothing in these equations is random. The same starting point always
     produces the same path. The plot shows <code>x</code> against
@@ -81,8 +104,8 @@
     Press <code>cloud of 300</code>. Three hundred starting points, all within a
     thousandth of each other, spread across the whole butterfly. You cannot
     predict where any single point will land, yet every point stays on the same
-    shape. That shape is the attractor. Chaos is not randomness. Single paths can't
-    be predicted for long, but the shape they fill is stable.
+    shape. That shape is the attractor. Chaos is not randomness. Single paths
+    can't be predicted for long, but the shape they fill is stable.
   </p>
 
   <h2>5. Turn the heat up</h2>

@@ -4,6 +4,28 @@
   import Reveal from "$lib/components/Reveal.svelte";
   import { labPages } from "$lib/lab";
   import Preview from "$lib/lab/Preview.svelte";
+  import { solved } from "$lib/lab/challenge";
+  import { onMount } from "svelte";
+
+  // `ls` is reading order; `ls -t` sorts by the year of each result, oldest first.
+  let byYear = $state(false);
+  let group = $state("all");
+  let done: Set<string> = $state(new Set());
+  // The ∎ under the grid opens a random note, picked in the browser.
+  let pick = $state<string>(labPages[0].href);
+  onMount(() => {
+    done = solved();
+    pick = labPages[Math.floor(Math.random() * labPages.length)].href;
+  });
+  // arXiv archives, coarsened: math.DS → math, cond-mat.stat-mech → cond-mat.
+  const archive = (field: string) => field.split(".")[0];
+  const GROUPS = ["all", ...new Set(labPages.map((p) => archive(p.field)))];
+  const shown = $derived(
+    labPages
+      .filter((p) => group === "all" || archive(p.field) === group)
+      .toSorted((a, b) => (byYear ? a.year - b.year : 0)),
+  );
+  const yearText = (y: number) => (y < 0 ? `${-y} BC` : `${y}`);
   import { color, font } from "$lib/tokens.stylex";
 
   const s = stylex.create({
@@ -32,6 +54,48 @@
       color: color["--color-fg"],
     },
     intro: { marginTop: 8, maxWidth: "34rem", color: color["--color-muted"] },
+    bar: {
+      display: "flex",
+      flexWrap: "wrap",
+      alignItems: "center",
+      gap: 4,
+      marginTop: 28,
+      fontFamily: font["--font-mono"],
+      fontSize: "0.75rem",
+      color: color["--color-subtle"],
+    },
+    prompt: { color: color["--color-green"], marginRight: 4 },
+    pipe: { paddingInline: 4, color: color["--color-border-strong"] },
+    opt: {
+      paddingBlock: 2,
+      paddingInline: 6,
+      borderRadius: 4,
+      cursor: "pointer",
+      color: { default: color["--color-muted"], ":hover": color["--color-fg"] },
+      backgroundColor: {
+        default: "transparent",
+        ":hover": color["--color-card"],
+      },
+      outlineStyle: { default: "none", ":focus-visible": "solid" },
+      outlineWidth: 2,
+      outlineColor: color["--color-primary"],
+    },
+    optOn: {
+      color: color["--color-fg"],
+      backgroundColor: color["--color-card"],
+    },
+    count: { marginLeft: "auto" },
+    qed: {
+      display: "block",
+      width: "fit-content",
+      marginTop: 24,
+      marginLeft: "auto",
+      color: {
+        default: color["--color-subtle"],
+        ":hover": color["--color-link"],
+      },
+    },
+    tick: { color: color["--color-green"], marginRight: 4 },
     grid: {
       display: "grid",
       gridTemplateColumns: {
@@ -39,7 +103,7 @@
         "@media (min-width: 600px)": "1fr 1fr",
       },
       gap: 14,
-      marginTop: 36,
+      marginTop: 14,
     },
     card: {
       display: "flex",
@@ -85,8 +149,12 @@
       fontSize: "0.875rem",
       color: color["--color-muted"],
     },
-    learn: {
-      marginTop: 10,
+    spec: {
+      marginTop: 12,
+      paddingTop: 10,
+      borderTopWidth: 1,
+      borderTopStyle: "dashed",
+      borderTopColor: color["--color-border"],
       fontFamily: font["--font-mono"],
       fontSize: "0.6875rem",
       lineHeight: 1.5,
@@ -99,7 +167,7 @@
   <title>lab · aster0</title>
   <meta
     name="description"
-    content="Interactive notes on math, physics, and computing, each with a live demo and sources."
+    content="Interactive notes on math, physics, and computing, each pairing a live simulation with references."
   />
 </svelte:head>
 
@@ -108,28 +176,65 @@
     <a href="/" {...stylex.attrs(s.back)}>cd ~</a>
     <h1 {...stylex.attrs(s.title)}>lab</h1>
     <p {...stylex.attrs(s.intro)}>
-      interactive notes on math, physics, and computing. each page puts a live
-      demo first, then explains what happened and links the sources.
+      interactive notes on math, physics, and computing. each page pairs a live
+      simulation with the ideas behind it and primary references.
     </p>
   </Reveal>
 
+  <div role="toolbar" aria-label="sort and filter" {...stylex.attrs(s.bar)}>
+    <span {...stylex.attrs(s.prompt)}>$</span>
+    <button
+      type="button"
+      aria-pressed={!byYear}
+      onclick={() => (byYear = false)}
+      {...stylex.attrs(s.opt, !byYear && s.optOn)}>ls</button
+    >
+    <button
+      type="button"
+      aria-pressed={byYear}
+      onclick={() => (byYear = true)}
+      {...stylex.attrs(s.opt, byYear && s.optOn)}>ls -t</button
+    >
+    <span {...stylex.attrs(s.pipe)}>|</span>
+    {#each GROUPS as g (g)}
+      <button
+        type="button"
+        aria-pressed={group === g}
+        onclick={() => (group = g)}
+        {...stylex.attrs(s.opt, group === g && s.optOn)}
+        >{g === "all" ? "*" : `grep ${g}`}</button
+      >
+    {/each}
+    <span {...stylex.attrs(s.count)}
+      >{done.size ? `${done.size}/` : ""}{labPages.length}
+      {done.size ? "solved" : "notes"}</span
+    >
+  </div>
+
   <div {...stylex.attrs(s.grid)}>
-    {#each labPages as p, i (p.href)}
+    {#each shown as p, i (p.href)}
       <Reveal step={i + 1}>
         <a href={p.href} {...stylex.attrs(stylex.defaultMarker(), s.card)}>
           <Preview kind={p.glyph} />
           <div {...stylex.attrs(s.body)}>
             <div {...stylex.attrs(s.head)}>
               <span {...stylex.attrs(s.name)}>{p.title}</span>
-              <span {...stylex.attrs(s.field)}>{p.field}</span>
+              <span {...stylex.attrs(s.field)}
+                >{#if done.has(p.href)}<span
+                    title="challenge solved"
+                    {...stylex.attrs(s.tick)}>✓</span
+                  >
+                {/if}{p.field} · {yearText(p.year)}</span
+              >
             </div>
             <p {...stylex.attrs(s.blurb)}>{p.blurb}</p>
-            <p {...stylex.attrs(s.learn)}>you'll learn: {p.learn}</p>
+            <p {...stylex.attrs(s.spec)}>{p.spec}</p>
           </div>
         </a>
       </Reveal>
     {/each}
   </div>
 
+  <a href={pick} title="open a random note" {...stylex.attrs(s.qed)}>∎</a>
   <Reveal step={labPages.length + 1}><Footer /></Reveal>
 </main>

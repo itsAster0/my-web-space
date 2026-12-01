@@ -22,8 +22,20 @@
   let canvas: HTMLCanvasElement | undefined = $state();
   let typed = 0;
 
+  let size = $state(0);
+
   function onKey(e: KeyboardEvent) {
-    if (e.key === "Escape") return void (on = false);
+    const t = e.target;
+    if (
+      t instanceof Element &&
+      t.closest("input, textarea, select, [contenteditable]")
+    )
+      return;
+    if (e.key === "Escape") {
+      // An open dialog (the command palette) gets Escape first.
+      if (!document.querySelector("dialog[open]")) on = false;
+      return;
+    }
     typed =
       e.key.toLowerCase() === CODE[typed].toLowerCase()
         ? typed + 1
@@ -35,6 +47,12 @@
       on = !on;
     }
   }
+
+  $effect(() => {
+    const fit = () => (size = innerWidth * 10000 + innerHeight);
+    addEventListener("resize", fit);
+    return () => removeEventListener("resize", fit);
+  });
 
   // The command palette's `life` command toggles it too.
   $effect(() => {
@@ -50,9 +68,28 @@
     const h = Math.ceil(innerHeight / CELL);
     canvas.width = w * CELL;
     canvas.height = h * CELL;
-    let grid: Uint8Array = Uint8Array.from({ length: w * h }, () =>
-      Math.random() < 0.18 ? 1 : 0,
-    );
+    void size;
+    // Seed from the page itself: text becomes live cells, plus a little noise.
+    let grid: Uint8Array = new Uint8Array(w * h);
+    for (const el of document.querySelectorAll(
+      "main p, main h1, main h2, main a, main li, main span",
+    )) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || r.bottom < 0 || r.top > innerHeight) continue;
+      for (
+        let y = Math.floor(r.top / CELL);
+        y <= Math.floor(r.bottom / CELL);
+        y++
+      )
+        for (
+          let x = Math.floor(r.left / CELL);
+          x <= Math.floor(r.right / CELL);
+          x++
+        )
+          if (x >= 0 && y >= 0 && x < w && y < h && Math.random() < 0.45)
+            grid[y * w + x] = 1;
+    }
+    for (let i = 0; i < grid.length; i++) if (Math.random() < 0.04) grid[i] = 1;
     const slow = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fill = getComputedStyle(canvas).color;
 

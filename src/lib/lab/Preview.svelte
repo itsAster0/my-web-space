@@ -9,12 +9,14 @@
   import { lorenzStep, type Vec3 } from "./lorenz";
   import { colour, escape } from "./mandelbrot";
   import { H as GH, MAPS, W as GW, search } from "./paths";
+  import { THUMBS } from "./thumbs";
+  import type { labPages } from "$lib/lab";
 
   // Small live thumbnails for the /lab index.
   let {
     kind,
   }: {
-    kind: "mandelbrot" | "life" | "lorenz" | "paths" | "float" | "fourier";
+    kind: (typeof labPages)[number]["glyph"];
   } = $props();
 
   const FLOATS = [
@@ -51,6 +53,38 @@
       canvas.clientWidth * Math.min(devicePixelRatio, 2));
     const h = (canvas.height =
       canvas.clientHeight * Math.min(devicePixelRatio, 2));
+    if (kind in THUMBS) {
+      const draw = THUMBS[kind];
+      draw(ctx, w, h);
+      if (still) return () => vis.stop();
+      // Play while the card is hovered or focused, then settle back on the still frame.
+      const card = box.closest("a") ?? box;
+      let raf = 0;
+      const start = () => {
+        let t = 0;
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(function frame() {
+          draw(ctx, w, h, t++);
+          raf = requestAnimationFrame(frame);
+        });
+      };
+      const stop = () => {
+        cancelAnimationFrame(raf);
+        draw(ctx, w, h);
+      };
+      card.addEventListener("pointerenter", start);
+      card.addEventListener("pointerleave", stop);
+      card.addEventListener("focus", start);
+      card.addEventListener("blur", stop);
+      return () => {
+        stop();
+        card.removeEventListener("pointerenter", start);
+        card.removeEventListener("pointerleave", stop);
+        card.removeEventListener("focus", start);
+        card.removeEventListener("blur", stop);
+        vis.stop();
+      };
+    }
     if (kind === "mandelbrot") {
       // The whole set, so it reads as the Mandelbrot set at thumbnail size.
       const img = ctx.createImageData(w, h);

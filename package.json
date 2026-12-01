@@ -12,7 +12,8 @@
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "lint": "prettier --check .",
     "format": "prettier --write .",
-    "deploy": "vite build && pnpm dlx wrangler deploy"
+    "deploy": "vite build && pnpm dlx wrangler deploy",
+    "test": "node scripts/check-lab.ts"
   },
   "devDependencies": {
     "@stylexjs/unplugin": "0.19.2",
