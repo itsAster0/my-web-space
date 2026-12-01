@@ -18,6 +18,7 @@
   const base: Entry[] = [
     { cmd: "cd ~", hint: "home", run: go("/") },
     { cmd: "ls posts", hint: "writing", run: go("/blogs") },
+    { cmd: "ls reading", hint: "bookmarks", run: go("/reading") },
     ...getPosts().map((p) => ({
       cmd: `cat ${p.href}`,
       hint: p.title,

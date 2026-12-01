@@ -9,9 +9,12 @@
   import Row from "$lib/components/Row.svelte";
   import Section from "$lib/components/Section.svelte";
   import SocialInfo from "$lib/components/socialInfo.svelte";
+  import { byline } from "$lib/reading";
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
+
+  const reading = $derived(data.bookmarks);
 
   const s = stylex.create({
     page: {
@@ -102,8 +105,9 @@
       </p>
       <p>
         i publish my projects here. i
-        <a href="/blogs" {...stylex.attrs(s.link)}>write</a> about how they work and
-        where they break.
+        <a href="/blogs" {...stylex.attrs(s.link)}>write</a> about how they work
+        and where they break, and keep a list of what i'm
+        <a href="/reading" {...stylex.attrs(s.link)}>reading</a>.
       </p>
     </div>
   </Reveal>
@@ -143,7 +147,18 @@
     </Reveal>
   {/if}
 
-  <Reveal step={6}>
+  {#if reading.length}
+    <Reveal step={6}>
+      <Section label="reading" index={data.posts.length ? 3 : 2}>
+        {#each reading as b (b.href)}
+          <Row href={b.href} title={b.title} subtitle={byline(b)} />
+        {/each}
+        <a href="/reading" {...stylex.attrs(s.all)}>all reading →</a>
+      </Section>
+    </Reveal>
+  {/if}
+
+  <Reveal step={7}>
     <Footer />
   </Reveal>
 </main>

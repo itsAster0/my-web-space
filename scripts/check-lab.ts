@@ -1,3 +1,4 @@
+import { byline, featured, parseFeed } from "../src/lib/reading.ts";
 // Self-checks for the lab's pure modules. Run with `pnpm test`.
 import assert from "node:assert/strict";
 import { calc } from "../src/lib/calc.ts";
@@ -22,7 +23,13 @@ import {
   type Integrator,
   type S,
 } from "../src/lib/lab/pendulum.ts";
-import { factorString, factorize, sieve, sieveSteps, spiral } from "../src/lib/lab/primes.ts";
+import {
+  factorString,
+  factorize,
+  sieve,
+  sieveSteps,
+  spiral,
+} from "../src/lib/lab/primes.ts";
 import {
   minimalSize,
   parse,
@@ -34,8 +41,20 @@ import { mulberry32 } from "../src/lib/lab/rng.ts";
 import { wolff } from "../src/lib/lab/ising.ts";
 import { backtrack } from "../src/lib/lab/regex.ts";
 import { explicit, psi, Z, zeros, zeta } from "../src/lib/lab/zeta.ts";
-import { escape, fromDec, fromNum, perturbed, referenceOrbit, toDec, toNum } from "../src/lib/lab/mandelbrot.ts";
-import { haltonSource, radicalInverse, rule30Source } from "../src/lib/lab/montecarlo.ts";
+import {
+  escape,
+  fromDec,
+  fromNum,
+  perturbed,
+  referenceOrbit,
+  toDec,
+  toNum,
+} from "../src/lib/lab/mandelbrot.ts";
+import {
+  haltonSource,
+  radicalInverse,
+  rule30Source,
+} from "../src/lib/lab/montecarlo.ts";
 
 const near = (a: number, b: number, tol: number, msg?: string) =>
   assert.ok(Math.abs(a - b) <= tol, `${msg ?? ""} ${a} vs ${b}`);
@@ -175,7 +194,10 @@ for (const pat of [
 }
 for (const bad of ["(a", "a)", "*a", "a\\"])
   assert.throws(() => parse(bad), bad);
-assert.throws(() => subset(thompson(parse("(a|b)*a" + "(a|b)".repeat(12)))), /more than/);
+assert.throws(
+  () => subset(thompson(parse("(a|b)*a" + "(a|b)".repeat(12)))),
+  /more than/,
+);
 
 // ising
 near(TC, 2.269185, 1e-6);
@@ -190,7 +212,8 @@ assert.equal(isingEnergy(new Int8Array(64).fill(1), 8), -2);
   assert.ok(Math.abs(magnetisation(hot)) < 0.2, "disordered");
   // Wolff reaches the same ordered state from a random start.
   const w = spins(32, true, rand);
-  for (let flipped = 0; flipped < 300 * 32 * 32; ) flipped += wolff(w, 32, 1.5, rand);
+  for (let flipped = 0; flipped < 300 * 32 * 32; )
+    flipped += wolff(w, 32, 1.5, rand);
   near(Math.abs(magnetisation(w)), onsager(1.5), 0.03, "wolff ordered");
 }
 
@@ -207,7 +230,10 @@ assert.equal(isingEnergy(new Int8Array(64).fill(1), 8), -2);
   near(estimate.darts(hd, N), Math.PI, 0.01, "darts");
   near(estimate.needles(hn, N), Math.PI, 0.015, "needles");
 }
-assert.deepEqual([1, 2, 3, 4].map((i) => radicalInverse(i, 2)), [0.5, 0.25, 0.75, 0.125]);
+assert.deepEqual(
+  [1, 2, 3, 4].map((i) => radicalInverse(i, 2)),
+  [0.5, 0.25, 0.75, 0.125],
+);
 {
   // Quasi-random points beat 1/√n by a wide margin at the same n.
   const q = haltonSource();
@@ -270,13 +296,17 @@ assert.equal(factorString(1013), "prime");
 
 {
   // Fixed point round-trips.
-  for (const v of [0.25, -1.75, 0.1]) near(toNum(fromNum(v)) / v, 1, 1e-12, `fixed ${v}`);
+  for (const v of [0.25, -1.75, 0.1])
+    near(toNum(fromNum(v)) / v, 1, 1e-12, `fixed ${v}`);
   // Tiny offsets are exact too (scale up before reading back).
   for (const v of [1e-200, -3.3e-250]) {
     const k = Math.ceil(-Math.log2(Math.abs(v)));
     near(toNum(fromNum(v) << BigInt(k)) / (v * 2 ** k), 1, 1e-12, `fixed ${v}`);
   }
-  assert.equal(toDec(fromDec("-0.743643887037158704752191506114774")!, 33), "-0.743643887037158704752191506114774");
+  assert.equal(
+    toDec(fromDec("-0.743643887037158704752191506114774")!, 33),
+    "-0.743643887037158704752191506114774",
+  );
   // Perturbation agrees with direct iteration where doubles still suffice.
   const C = [-0.743643887037151, 0.13182590420533];
   const span = 1e-6;
@@ -332,8 +362,8 @@ assert.equal(factorString(1013), "prime");
   near(Math.abs(Z(14.134725141734693)), 0, 1e-8, "Z at first zero");
   const zs = zeros(100);
   assert.equal(zs.length, 29, "N(100) = 29");
-  [14.134725142, 21.022039639, 25.01085758, 30.424876126, 32.935061588].forEach((g, i) =>
-    near(zs[i], g, 1e-7, `zero ${i + 1}`),
+  [14.134725142, 21.022039639, 25.01085758, 30.424876126, 32.935061588].forEach(
+    (g, i) => near(zs[i], g, 1e-7, `zero ${i + 1}`),
   );
   // With enough zeros, the explicit formula lands on the prime staircase.
   const many = zeros(250);
@@ -341,4 +371,21 @@ assert.equal(factorString(1013), "prime");
   near(psi(10), Math.log(2 * 2 * 2 * 3 * 3 * 5 * 7), 1e-12, "ψ(10)");
 }
 
+{
+  const xml = `<rss><channel><item><title>A &amp; B &#39;x&#39;</title><link>https://www.ex.com/a</link><pubDate>Tue, 01 Dec 2026 15:53:59 GMT</pubDate><category>rust</category></item><item><title>old</title><link>https://ex.org/b</link><pubDate>Mon, 02 Mar 2026 10:00:00 GMT</pubDate></item><item><title>bad</title><link>javascript:alert(1)</link></item></channel></rss>`;
+  const got = parseFeed(xml);
+  assert.equal(got.length, 2);
+  assert.deepEqual(got[0], {
+    title: "A & B 'x'",
+    href: "https://www.ex.com/a",
+    host: "ex.com",
+    date: "2026-12-01",
+    tags: ["rust"],
+  });
+  assert.equal(got[1].date, "2026-03-02");
+  assert.deepEqual(featured(got), got);
+  const pin = { ...got[1], tags: ["featured", "math"] };
+  assert.deepEqual(featured([got[0], pin]), [pin]);
+  assert.equal(byline(pin), "ex.org · #math");
+}
 console.log("lab checks passed");

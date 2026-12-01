@@ -1,0 +1,107 @@
+<script lang="ts">
+  import * as stylex from "@stylexjs/stylex";
+  import { color, font } from "$lib/tokens.stylex";
+  import Footer from "$lib/components/Footer.svelte";
+  import Meta from "$lib/components/Meta.svelte";
+  import Reveal from "$lib/components/Reveal.svelte";
+  import Row from "$lib/components/Row.svelte";
+  import Section from "$lib/components/Section.svelte";
+  import { byline } from "$lib/reading";
+  import type { PageProps } from "./$types";
+
+  let { data }: PageProps = $props();
+
+  const bookmarks = $derived(data.bookmarks);
+
+  const months = $derived(
+    Object.entries(
+      Object.groupBy(bookmarks, (b) => b.date.slice(0, 7) || "undated"),
+    ),
+  );
+  const label = (ym: string) =>
+    ym === "undated"
+      ? ym
+      : new Date(`${ym}-01T00:00:00Z`)
+          .toLocaleDateString("en", {
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          })
+          .toLowerCase();
+
+  const s = stylex.create({
+    page: {
+      maxWidth: "30rem",
+      marginInline: "auto",
+      paddingTop: { default: 48, "@media (min-width: 640px)": 96 },
+      paddingBottom: 40,
+      paddingInline: 16,
+      fontSize: "0.9375rem",
+      lineHeight: 1.65,
+    },
+    back: {
+      fontFamily: font["--font-mono"],
+      fontSize: "0.8125rem",
+      color: {
+        default: color["--color-subtle"],
+        ":hover": color["--color-link"],
+      },
+    },
+    title: {
+      marginTop: 28,
+      fontSize: "0.9375rem",
+      fontWeight: 600,
+      color: color["--color-fg"],
+    },
+    intro: { marginTop: 12, color: color["--color-muted"] },
+    count: {
+      marginTop: 12,
+      fontFamily: font["--font-mono"],
+      fontSize: "0.75rem",
+      color: color["--color-subtle"],
+    },
+    empty: { marginTop: 40, color: color["--color-subtle"] },
+  });
+</script>
+
+<Meta
+  title="reading · aster0"
+  description="Articles and papers aster0 has read and liked."
+/>
+
+<main {...stylex.attrs(s.page)}>
+  <Reveal step={0}>
+    <a href="/" {...stylex.attrs(s.back)}>cd ..</a>
+  </Reveal>
+
+  <Reveal step={1}>
+    <h1 {...stylex.attrs(s.title)}>reading</h1>
+    <p {...stylex.attrs(s.intro)}>
+      articles and papers i read and would hand to a friend.
+    </p>
+    <p {...stylex.attrs(s.count)}>
+      $ wc -l bookmarks → {bookmarks.length}
+    </p>
+  </Reveal>
+
+  {#each months as [ym, items], i (ym)}
+    <Reveal step={i + 2}>
+      <Section label={label(ym)} index={i + 1}>
+        {#each items ?? [] as b (b.href)}
+          <Row
+            href={b.href}
+            title={b.title}
+            subtitle={byline(b)}
+            meta={b.date.slice(8) || undefined}
+          />
+        {/each}
+      </Section>
+    </Reveal>
+  {:else}
+    <p {...stylex.attrs(s.empty)}>nothing here yet. ∅</p>
+  {/each}
+
+  <Reveal step={months.length + 2}>
+    <Footer />
+  </Reveal>
+</main>
