@@ -1,14 +1,28 @@
 <script lang="ts">
   import * as stylex from "@stylexjs/stylex";
+  import { goto } from "$app/navigation";
   import { color, font } from "$lib/tokens.stylex";
+  import FindBar from "$lib/components/FindBar.svelte";
   import Footer from "$lib/components/Footer.svelte";
   import Meta from "$lib/components/Meta.svelte";
   import Reveal from "$lib/components/Reveal.svelte";
   import Row from "$lib/components/Row.svelte";
   import Section from "$lib/components/Section.svelte";
+  import { fuzzyFilter } from "$lib/fuzzy";
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
+
+  let q = $state("");
+  const searching = $derived(q.trim().length > 0);
+  const matched = $derived(
+    fuzzyFilter(data.posts, q, [
+      { value: (p) => p.title, weight: 2 },
+      { value: (p) => p.description, weight: 1.2 },
+      { value: (p) => p.date, weight: 1 },
+      { value: (p) => p.href, weight: 1 },
+    ]),
+  );
 
   // Newest year first; posts already arrive newest first.
   const years = $derived(
@@ -70,24 +84,49 @@
     <p {...stylex.attrs(s.count)}>
       $ ls posts | wc -l → {data.posts.length}
     </p>
+    <FindBar
+      bind:value={q}
+      placeholder="find in writing…"
+      label="fuzzy find posts"
+      matches={matched.length}
+      total={data.posts.length}
+      onenter={() => matched[0] && goto(matched[0].href)}
+    />
   </Reveal>
 
-  {#each years as [year, posts], i (year)}
-    <Reveal step={i + 2}>
-      <Section label={year} index={i + 1}>
-        {#each posts ?? [] as post (post.href)}
+  {#if searching}
+    {#if matched.length}
+      <Section label="matches" index={1}>
+        {#each matched as post (post.href)}
           <Row
             href={post.href}
             title={post.title}
             subtitle={post.description}
-            meta={post.date.slice(5) || undefined}
+            meta={post.date || undefined}
           />
         {/each}
       </Section>
-    </Reveal>
+    {:else}
+      <p {...stylex.attrs(s.empty)}>nothing matches "{q.trim()}". ∅</p>
+    {/if}
   {:else}
-    <p {...stylex.attrs(s.empty)}>nothing here yet. ∅</p>
-  {/each}
+    {#each years as [year, posts], i (year)}
+      <Reveal step={i + 2}>
+        <Section label={year} index={i + 1}>
+          {#each posts ?? [] as post (post.href)}
+            <Row
+              href={post.href}
+              title={post.title}
+              subtitle={post.description}
+              meta={post.date.slice(5) || undefined}
+            />
+          {/each}
+        </Section>
+      </Reveal>
+    {:else}
+      <p {...stylex.attrs(s.empty)}>nothing here yet. ∅</p>
+    {/each}
+  {/if}
 
   <Reveal step={years.length + 2}>
     <Footer />

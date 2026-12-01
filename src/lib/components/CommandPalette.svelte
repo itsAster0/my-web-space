@@ -2,6 +2,7 @@
   import * as stylex from "@stylexjs/stylex";
   import { goto } from "$app/navigation";
   import { calc } from "$lib/calc";
+  import { fuzzyScore } from "$lib/fuzzy";
   import { labPages } from "$lib/lab";
   import { huffman } from "$lib/lab/huffman";
   import { factorString } from "$lib/lab/primes";
@@ -95,19 +96,6 @@
   let input: HTMLInputElement;
   let q = $state("");
   let sel = $state(0);
-
-  /** Every query character, in order, somewhere in the text. Lower is a better match. */
-  function score(text: string, query: string): number {
-    let at = -1;
-    let gaps = 0;
-    for (const ch of query) {
-      const next = text.indexOf(ch, at + 1);
-      if (next < 0) return Infinity;
-      gaps += next - at - 1;
-      at = next;
-    }
-    return gaps;
-  }
 
   const results = $derived.by(() => {
     const query = q.trim().toLowerCase();
@@ -211,12 +199,13 @@
     return [
       ...out,
       ...base
-        .map((e) => ({
+        .map((e, i) => ({
           e,
-          s: score(`${e.cmd} ${e.hint}`.toLowerCase(), query),
+          i,
+          s: fuzzyScore(`${e.cmd} ${e.hint}`, query),
         }))
-        .filter((r) => r.s < Infinity)
-        .sort((a, b) => a.s - b.s)
+        .filter((r) => r.s > -Infinity)
+        .sort((a, b) => b.s - a.s || a.i - b.i)
         .map((r) => r.e),
     ];
   });
@@ -239,7 +228,7 @@
       e.target.closest("input, textarea, select, [contenteditable]");
     if (
       (e.key === "k" && (e.metaKey || e.ctrlKey)) ||
-      (e.key === "/" && !typing)
+      (e.key === "/" && !typing && !document.querySelector("[data-page-find]"))
     ) {
       e.preventDefault();
       if (dialog.open) dialog.close();

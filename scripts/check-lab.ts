@@ -1,4 +1,5 @@
 import { byline, featured, parseFeed } from "../src/lib/reading.ts";
+import { fuzzyFilter, fuzzyScore, scoreToken } from "../src/lib/fuzzy.ts";
 import {
   buildDataPoint,
   dailyVisitorId,
@@ -518,5 +519,64 @@ assert.equal(factorString(1013), "prime");
   assert.equal(v1, v1Same);
   assert.notEqual(v1, v2);
   assert.equal(await dailyVisitorId("", "UA", "aster0.dev", d1), "");
+}
+
+// fuzzy
+{
+  // Optimal alignment picks contiguous boundary match over greedy scattered letters.
+  assert.ok(
+    scoreToken("cellular automata /lab/automata", "lab") >
+      scoreToken("cellular automata b", "lab"),
+  );
+  // Exact prefix beats mid-string match.
+  assert.ok(
+    scoreToken("Prime numbers", "prime") >
+      scoreToken("Riemann prime staircase", "prime"),
+  );
+  // Abbreviations / subsequences match.
+  assert.ok(fuzzyScore("Mandelbrot set", "mndlb") > 0);
+  assert.ok(fuzzyScore("Double pendulum", "dp") > 0);
+  // Multi-word out-of-order matching.
+  assert.ok(fuzzyScore("Riemann zeta · math.NT · 1859", "1859 zeta") > 0);
+  assert.equal(fuzzyScore("Riemann zeta", "zeta missing"), -Infinity);
+  // Typo tolerance catches single-edit misspellings & transpositions, ranked below exact matches.
+  const exact = scoreToken("Fourier epicycles", "fourier");
+  const typo1 = scoreToken("Fourier epicycles", "forier");
+  const typo2 = scoreToken("Fourier epicycles", "fouirer");
+  const exactM = scoreToken("Mandelbrot set", "mandelbrot");
+  const typo3 = scoreToken("Mandelbrot set", "mandelbort");
+  assert.ok(typo1 > -Infinity && typo1 < exact);
+  assert.ok(typo2 > -Infinity && typo2 < exact);
+  assert.ok(typo3 > -Infinity && typo3 < exactM);
+  assert.equal(scoreToken("Mandelbrot set", "zzzzz"), -Infinity);
+
+  // Weighted multi-field filter ranks title matches above blurb matches and supports cross-field tokens.
+  const items = [
+    {
+      title: "Conway's Game of Life",
+      field: "cs.FL",
+      blurb: "cellular automaton",
+    },
+    {
+      title: "Mandelbrot set",
+      field: "math.DS",
+      blurb: "iterated complex fractal",
+    },
+    { title: "Riemann zeta", field: "math.NT", blurb: "primes and zeros" },
+  ];
+  const fields = [
+    { value: (x: (typeof items)[number]) => x.title, weight: 2 },
+    { value: (x: (typeof items)[number]) => x.field, weight: 1.3 },
+    { value: (x: (typeof items)[number]) => x.blurb, weight: 1 },
+  ];
+  assert.deepEqual(
+    fuzzyFilter(items, "math prime", fields).map((x) => x.title),
+    ["Riemann zeta"],
+  );
+  assert.deepEqual(
+    fuzzyFilter(items, "mandelbot", fields).map((x) => x.title),
+    ["Mandelbrot set"],
+  );
+  assert.equal(fuzzyFilter(items, "   ", fields).length, 3);
 }
 console.log("lab checks passed");

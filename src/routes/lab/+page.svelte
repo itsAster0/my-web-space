@@ -1,7 +1,10 @@
 <script lang="ts">
   import * as stylex from "@stylexjs/stylex";
+  import { goto } from "$app/navigation";
+  import FindBar from "$lib/components/FindBar.svelte";
   import Footer from "$lib/components/Footer.svelte";
   import Reveal from "$lib/components/Reveal.svelte";
+  import { fuzzyFilter } from "$lib/fuzzy";
   import { labPages } from "$lib/lab";
   import Preview from "$lib/lab/Preview.svelte";
   import { solved } from "$lib/lab/challenge";
@@ -10,6 +13,7 @@
   // `ls` is reading order; `ls -t` sorts by the year of each result, oldest first.
   let byYear = $state(false);
   let group = $state("all");
+  let q = $state("");
   let done: Set<string> = $state(new Set());
   // The ∎ under the grid opens a random note, picked in the browser.
   let pick = $state<string>(labPages[0].href);
@@ -20,10 +24,20 @@
   // arXiv archives, coarsened: math.DS → math, cond-mat.stat-mech → cond-mat.
   const archive = (field: string) => field.split(".")[0];
   const GROUPS = ["all", ...new Set(labPages.map((p) => archive(p.field)))];
-  const shown = $derived(
+  const scoped = $derived(
     labPages
       .filter((p) => group === "all" || archive(p.field) === group)
       .toSorted((a, b) => (byYear ? a.year - b.year : 0)),
+  );
+  const shown = $derived(
+    fuzzyFilter(scoped, q, [
+      { value: (p) => p.title, weight: 2 },
+      { value: (p) => p.field, weight: 1.3 },
+      { value: (p) => String(p.year), weight: 1.2 },
+      { value: (p) => p.href, weight: 1.2 },
+      { value: (p) => p.blurb, weight: 1 },
+      { value: (p) => p.spec, weight: 0.9 },
+    ]),
   );
   const yearText = (y: number) => (y < 0 ? `${-y} BC` : `${y}`);
   import { color, font } from "$lib/tokens.stylex";
@@ -160,6 +174,12 @@
       lineHeight: 1.5,
       color: color["--color-subtle"],
     },
+    empty: {
+      marginTop: 28,
+      fontFamily: font["--font-mono"],
+      fontSize: "0.8125rem",
+      color: color["--color-subtle"],
+    },
   });
 </script>
 
@@ -211,29 +231,42 @@
     >
   </div>
 
-  <div {...stylex.attrs(s.grid)}>
-    {#each shown as p, i (p.href)}
-      <Reveal step={i + 1}>
-        <a href={p.href} {...stylex.attrs(stylex.defaultMarker(), s.card)}>
-          <Preview kind={p.glyph} />
-          <div {...stylex.attrs(s.body)}>
-            <div {...stylex.attrs(s.head)}>
-              <span {...stylex.attrs(s.name)}>{p.title}</span>
-              <span {...stylex.attrs(s.field)}
-                >{#if done.has(p.href)}<span
-                    title="challenge solved"
-                    {...stylex.attrs(s.tick)}>✓</span
-                  >
-                {/if}{p.field} · {yearText(p.year)}</span
-              >
+  <FindBar
+    bind:value={q}
+    placeholder="find in lab…"
+    label="fuzzy find lab notes"
+    matches={shown.length}
+    total={scoped.length}
+    onenter={() => shown[0] && goto(shown[0].href)}
+  />
+
+  {#if shown.length}
+    <div {...stylex.attrs(s.grid)}>
+      {#each shown as p, i (p.href)}
+        <Reveal step={i + 1}>
+          <a href={p.href} {...stylex.attrs(stylex.defaultMarker(), s.card)}>
+            <Preview kind={p.glyph} />
+            <div {...stylex.attrs(s.body)}>
+              <div {...stylex.attrs(s.head)}>
+                <span {...stylex.attrs(s.name)}>{p.title}</span>
+                <span {...stylex.attrs(s.field)}
+                  >{#if done.has(p.href)}<span
+                      title="challenge solved"
+                      {...stylex.attrs(s.tick)}>✓</span
+                    >
+                  {/if}{p.field} · {yearText(p.year)}</span
+                >
+              </div>
+              <p {...stylex.attrs(s.blurb)}>{p.blurb}</p>
+              <p {...stylex.attrs(s.spec)}>{p.spec}</p>
             </div>
-            <p {...stylex.attrs(s.blurb)}>{p.blurb}</p>
-            <p {...stylex.attrs(s.spec)}>{p.spec}</p>
-          </div>
-        </a>
-      </Reveal>
-    {/each}
-  </div>
+          </a>
+        </Reveal>
+      {/each}
+    </div>
+  {:else}
+    <p {...stylex.attrs(s.empty)}>nothing matches "{q.trim()}". ∅</p>
+  {/if}
 
   <a href={pick} title="open a random note" {...stylex.attrs(s.qed)}>∎</a>
   <Reveal step={labPages.length + 1}><Footer /></Reveal>

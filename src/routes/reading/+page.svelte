@@ -1,17 +1,30 @@
 <script lang="ts">
   import * as stylex from "@stylexjs/stylex";
   import { color, font } from "$lib/tokens.stylex";
+  import FindBar from "$lib/components/FindBar.svelte";
   import Footer from "$lib/components/Footer.svelte";
   import Meta from "$lib/components/Meta.svelte";
   import Reveal from "$lib/components/Reveal.svelte";
   import Row from "$lib/components/Row.svelte";
   import Section from "$lib/components/Section.svelte";
+  import { fuzzyFilter } from "$lib/fuzzy";
   import { byline } from "$lib/reading";
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
 
   const bookmarks = $derived(data.bookmarks);
+
+  let q = $state("");
+  const searching = $derived(q.trim().length > 0);
+  const matched = $derived(
+    fuzzyFilter(bookmarks, q, [
+      { value: (b) => b.title, weight: 2 },
+      { value: (b) => b.tags.map((t) => `#${t}`).join(" "), weight: 1.5 },
+      { value: (b) => b.host, weight: 1.3 },
+      { value: (b) => b.date, weight: 1 },
+    ]),
+  );
 
   const months = $derived(
     Object.entries(
@@ -82,24 +95,51 @@
     <p {...stylex.attrs(s.count)}>
       $ wc -l bookmarks → {bookmarks.length}
     </p>
+    <FindBar
+      bind:value={q}
+      placeholder="find in reading…"
+      label="fuzzy find bookmarks"
+      matches={matched.length}
+      total={bookmarks.length}
+      onenter={() =>
+        matched[0] &&
+        window.open(matched[0].href, "_blank", "noopener,noreferrer")}
+    />
   </Reveal>
 
-  {#each months as [ym, items], i (ym)}
-    <Reveal step={i + 2}>
-      <Section label={label(ym)} index={i + 1}>
-        {#each items ?? [] as b (b.href)}
+  {#if searching}
+    {#if matched.length}
+      <Section label="matches" index={1}>
+        {#each matched as b (b.href)}
           <Row
             href={b.href}
             title={b.title}
             subtitle={byline(b)}
-            meta={b.date.slice(8) || undefined}
+            meta={b.date.slice(5) || undefined}
           />
         {/each}
       </Section>
-    </Reveal>
+    {:else}
+      <p {...stylex.attrs(s.empty)}>nothing matches "{q.trim()}". ∅</p>
+    {/if}
   {:else}
-    <p {...stylex.attrs(s.empty)}>nothing here yet. ∅</p>
-  {/each}
+    {#each months as [ym, items], i (ym)}
+      <Reveal step={i + 2}>
+        <Section label={label(ym)} index={i + 1}>
+          {#each items ?? [] as b (b.href)}
+            <Row
+              href={b.href}
+              title={b.title}
+              subtitle={byline(b)}
+              meta={b.date.slice(8) || undefined}
+            />
+          {/each}
+        </Section>
+      </Reveal>
+    {:else}
+      <p {...stylex.attrs(s.empty)}>nothing here yet. ∅</p>
+    {/each}
+  {/if}
 
   <Reveal step={months.length + 2}>
     <Footer />
