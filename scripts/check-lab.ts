@@ -1,4 +1,13 @@
 import { byline, featured, parseFeed } from "../src/lib/reading.ts";
+import {
+  buildDataPoint,
+  dailyVisitorId,
+  normalizePath,
+  parsePayload,
+  parseUserAgent,
+  referrerHost,
+  truncateUtf8,
+} from "../src/lib/analytics.ts";
 // Self-checks for the lab's pure modules. Run with `pnpm test`.
 import assert from "node:assert/strict";
 import { calc } from "../src/lib/calc.ts";
@@ -387,5 +396,127 @@ assert.equal(factorString(1013), "prime");
   const pin = { ...got[1], tags: ["featured", "math"] };
   assert.deepEqual(featured([got[0], pin]), [pin]);
   assert.equal(byline(pin), "ex.org · #math");
+}
+
+// analytics
+{
+  assert.equal(normalizePath("/"), "/");
+  assert.equal(normalizePath("/lab/mandelbrot/"), "/lab/mandelbrot");
+  assert.equal(normalizePath("/lab//zeta?x=1#top"), "/lab/zeta");
+  assert.equal(normalizePath("not-a-path"), "");
+
+  assert.equal(
+    referrerHost("https://news.ycombinator.com/item?id=1", "aster0.dev"),
+    "news.ycombinator.com",
+  );
+  assert.equal(
+    referrerHost("https://www.github.com/itsAster0", "aster0.dev"),
+    "github.com",
+  );
+  assert.equal(referrerHost("https://aster0.dev/lab", "aster0.dev"), "");
+  assert.equal(referrerHost("https://www.aster0.dev/", "aster0.dev"), "");
+  assert.equal(referrerHost("javascript:alert(1)", "aster0.dev"), "");
+
+  assert.deepEqual(
+    parseUserAgent(
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
+    ),
+    { device: "desktop", browser: "safari", os: "macos" },
+  );
+  assert.deepEqual(
+    parseUserAgent(
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0.0.0 Mobile/15E148 Safari/604.1",
+    ),
+    { device: "mobile", browser: "chrome", os: "ios" },
+  );
+  assert.deepEqual(
+    parseUserAgent(
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0",
+    ),
+    { device: "desktop", browser: "edge", os: "windows" },
+  );
+  assert.deepEqual(
+    parseUserAgent(
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36",
+    ),
+    { device: "mobile", browser: "chrome", os: "android" },
+  );
+  assert.deepEqual(
+    parseUserAgent("Googlebot/2.1 (+http://www.google.com/bot.html)"),
+    {
+      device: "bot",
+      browser: "other",
+      os: "other",
+    },
+  );
+
+  const multi = "é".repeat(60); // 120 UTF-8 bytes
+  assert.ok(new TextEncoder().encode(truncateUtf8(multi, 96)).byteLength <= 96);
+  assert.equal(truncateUtf8(multi, 96).length, 48);
+
+  assert.equal(parsePayload(null), null);
+  assert.equal(parsePayload({ event: "click", path: "/" }), null);
+  assert.equal(parsePayload({ event: "pageview", path: "bad" }), null);
+  assert.deepEqual(
+    parsePayload({
+      event: "pageview",
+      path: "/reading/",
+      referrer: "https://lobste.rs/s/abc",
+      utmSource: "rss",
+      width: 1440.4,
+      height: 900,
+    }),
+    {
+      event: "pageview",
+      path: "/reading",
+      referrer: "https://lobste.rs/s/abc",
+      utmSource: "rss",
+      error: "",
+      width: 1440,
+      height: 900,
+    },
+  );
+
+  const dp = buildDataPoint({
+    event: "error",
+    path: "/lab/mandelbrot/",
+    referrer: "https://aster0.dev/",
+    ownHost: "aster0.dev",
+    country: "IN",
+    colo: "MAA",
+    userAgent:
+      "Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0",
+    visitor: "0123456789abcdef",
+    error: "TypeError: boom\n  at render",
+    width: 1280,
+    height: 720,
+  });
+  assert.deepEqual(dp, {
+    indexes: ["/lab/mandelbrot"],
+    blobs: [
+      "error",
+      "/lab/mandelbrot",
+      "",
+      "IN",
+      "MAA",
+      "desktop",
+      "firefox",
+      "linux",
+      "",
+      "0123456789abcdef",
+      "TypeError: boom at render",
+    ],
+    doubles: [1, 1280, 720],
+  });
+
+  const d1 = new Date("2026-12-01T10:00:00Z");
+  const d2 = new Date("2026-12-02T10:00:00Z");
+  const v1 = await dailyVisitorId("203.0.113.1", "UA", "aster0.dev", d1);
+  const v1Same = await dailyVisitorId("203.0.113.1", "UA", "aster0.dev", d1);
+  const v2 = await dailyVisitorId("203.0.113.1", "UA", "aster0.dev", d2);
+  assert.equal(v1.length, 16);
+  assert.equal(v1, v1Same);
+  assert.notEqual(v1, v2);
+  assert.equal(await dailyVisitorId("", "UA", "aster0.dev", d1), "");
 }
 console.log("lab checks passed");

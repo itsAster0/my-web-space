@@ -3,10 +3,16 @@
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_als"],
   // Built by @sveltejs/adapter-cloudflare: prerendered pages are static assets,
-  // and the Worker renders the rest (/ and /reading).
+  // and the Worker renders the rest (/, /reading, and /api/ae).
   "main": ".svelte-kit/cloudflare/_worker.js",
   "assets": {
     "binding": "ASSETS",
     "directory": ".svelte-kit/cloudflare",
   },
+  "analytics_engine_datasets": [
+    {
+      "binding": "ANALYTICS",
+      "dataset": "my_web_space",
+    },
+  ],
 }

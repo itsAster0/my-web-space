@@ -6,7 +6,21 @@ declare global {
     // interface Locals {}
     // interface PageData {}
     // interface PageState {}
-    // interface Platform {}
+    interface Platform {
+      cf?: {
+        country?: string;
+        colo?: string;
+      };
+      env?: {
+        ANALYTICS?: {
+          writeDataPoint(event?: {
+            indexes?: (ArrayBuffer | string | null)[];
+            doubles?: number[];
+            blobs?: (ArrayBuffer | string | null)[];
+          }): void;
+        };
+      };
+    }
   }
 }
 
