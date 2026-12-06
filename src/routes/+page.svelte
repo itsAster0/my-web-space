@@ -19,7 +19,7 @@
   const s = stylex.create({
     page: {
       position: "relative",
-      maxWidth: "30rem",
+      maxWidth: { default: "30rem", "@media (min-width: 1024px)": "36rem" },
       marginInline: "auto",
       paddingTop: { default: 64, "@media (min-width: 640px)": 112 },
       paddingBottom: 40,
@@ -117,7 +117,7 @@
   </Reveal>
 
   <Reveal step={4}>
-    <Section label="projects" index={1}>
+    <Section label="major / popular projects in use" index={1}>
       <Row
         href="/vitapmate"
         title="Vitap Mate"

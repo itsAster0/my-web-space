@@ -44,7 +44,7 @@
 
   const s = stylex.create({
     page: {
-      maxWidth: "30rem",
+      maxWidth: { default: "30rem", "@media (min-width: 1024px)": "36rem" },
       marginInline: "auto",
       paddingTop: { default: 48, "@media (min-width: 640px)": 96 },
       paddingBottom: 40,
