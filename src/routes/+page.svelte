@@ -105,8 +105,8 @@
       </p>
       <p>
         i publish my projects here. i
-        <a href="/blogs" {...stylex.attrs(s.link)}>write</a> about how they work
-        and where they break, and keep a list of what i'm
+        <a href="/blogs" {...stylex.attrs(s.link)}>write</a> about my projects
+        and thoughts, and keep a list of what i'm
         <a href="/reading" {...stylex.attrs(s.link)}>reading</a>.
       </p>
     </div>

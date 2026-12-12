@@ -68,7 +68,7 @@
 
 <Meta
   title="writing · aster0"
-  description="Notes on what aster0 builds and how it works."
+  description="Notes on aster0's projects and thoughts."
 />
 
 <main {...stylex.attrs(s.page)}>
@@ -78,9 +78,7 @@
 
   <Reveal step={1}>
     <h1 {...stylex.attrs(s.title)}>writing</h1>
-    <p {...stylex.attrs(s.intro)}>
-      notes on how my projects work and what broke along the way.
-    </p>
+    <p {...stylex.attrs(s.intro)}>notes on my projects and thoughts.</p>
     <p {...stylex.attrs(s.count)}>
       $ ls posts | wc -l → {data.posts.length}
     </p>

@@ -24,7 +24,7 @@ export function GET() {
     <title>${AUTHOR} · writing</title>
     <link>${SITE}/blogs</link>
     <atom:link href="${SITE}/rss.xml" rel="self" type="application/rss+xml" />
-    <description>Notes on what ${AUTHOR} builds, and how.</description>
+    <description>Notes on ${AUTHOR}'s projects and thoughts.</description>
     <language>en</language>
 ${items}
   </channel>

@@ -116,7 +116,7 @@
 
 <Meta
   title={post ? `${post.title} · aster0` : "writing · aster0"}
-  description={post?.description ?? "Notes on what aster0 builds, and how."}
+  description={post?.description ?? "Notes on aster0's projects and thoughts."}
   type="article"
 />
 
