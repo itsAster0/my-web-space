@@ -43,9 +43,11 @@
 
   <p>
     Arguably, knowledge is no longer the silver bullet it used to be because of
-    LLMs. You still need it, of course, but the bar got lower. (Maybe expressing
-    thoughts clearly is the new silver bullet. A topic for another write-up
-    soon.)
+    LLMs. You still need it, of course. (Maybe knowing how to ask the right
+    questions is the new silver bullet. A topic for another write-up soon.) When
+    mediocre universities teach mediocre knowledge, LLMs can just replace them.
+    Being average is no longer an option, which is what the masses from these
+    universities rely on.
   </p>
 
   <p>
@@ -84,6 +86,29 @@
     I feel lucky to have started programming very early. It makes it easy to
     spot this, but most people who haven't coded in their lives can't. Learning
     directly from the internet can solve this to some extent.
+  </p>
+
+  <h2 id="toc:what-about-the-other-reasons">What about the other reasons?</h2>
+
+  <p>
+    Maybe a degree is still for credentialing so companies can hire, but how
+    much does that help when these universities fail to teach even the basics?
+    If companies still rely on these degrees just to filter people, that says
+    more about a broken hiring system than about universities being useful.
+  </p>
+
+  <p>
+    Then there's forced friction. If you genuinely like a subject, you'll learn
+    it without that friction. And because there is no deadline pressure, you can
+    explore the topic deeply. At least that's how I work.
+  </p>
+
+  <p>
+    What about peer density? Hmm, what is the point of being among 99%
+    disinterested people? Most mediocre universities don't have peers who are
+    actually interested, just larpers these days. With LLMs, it is very hard to
+    find the crowd of interested people, because it has never been easier to
+    larp.
   </p>
 
   <h2 id="toc:who-is-this-even-working-for">Who is this even working for?</h2>
